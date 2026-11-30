@@ -22,7 +22,8 @@ data class AnimalDto(
     val id: String, val nome: String, val genero: Genero, val especie: Especie, val raca: String,
     val nascimento: Instant?, val idadeMeses: Int?, val dataEntrada: Instant, val castrado: Boolean, val porte: Porte,
     val status: StatusAnimal, val etapaAdocao: EtapaAdocao?, val ativo: Boolean, val microchip: String?,
-    val pesoKg: Double?, val caracteristicas: String, val descricao: String, val fotoPrincipalId: String?,
+    val pesoKg: Double?, val caracteristicas: String, val descricao: String,
+    val urlFoto: String?, val fotoPrincipalId: String?,
 )
 
 data class VacinaDto(
@@ -45,6 +46,8 @@ data class NovoAnimalRequest(
     val castrado: Boolean = false,
     val porte: Porte = Porte.MEDIO,
     val status: StatusAnimal = StatusAnimal.DISPONIVEL,
+    @field:Pattern(regexp = "^(https://.{3,500})?$", message = "A URL da foto deve começar com https://")
+    val urlFoto: String? = null,
     @field:Pattern(regexp = "^\\d{15}$", message = "O microchip tem 15 números.") val microchip: String? = null,
     @field:DecimalMin(value = "0.0", message = "Peso inválido.") val pesoKg: Double? = null,
     @field:Size(max = 300, message = "Características muito longas.") val caracteristicas: String = "",
@@ -56,6 +59,8 @@ data class AtualizarAnimalRequest(
     val genero: Genero? = null, val especie: Especie? = null,
     @field:Size(max = 60, message = "Raça muito longa.") val raca: String? = null,
     val nascimento: Instant? = null, val castrado: Boolean? = null, val porte: Porte? = null,
+    @field:Pattern(regexp = "^(https://.{3,500})?$", message = "A URL da foto deve começar com https://")
+    val urlFoto: String? = null,
     @field:Pattern(regexp = "^\\d{15}$", message = "O microchip tem 15 números.") val microchip: String? = null,
     @field:DecimalMin(value = "0.0", message = "Peso inválido.") val pesoKg: Double? = null,
     @field:Size(max = 300, message = "Características muito longas.") val caracteristicas: String? = null,
@@ -86,7 +91,7 @@ fun Animal.paraDto(fotoPrincipalId: String? = null) = AnimalDto(
     id = requireNotNull(id), nome = nome, genero = genero, especie = especie, raca = raca, nascimento = nascimento,
     idadeMeses = idadeEmMeses(nascimento), dataEntrada = dataEntrada, castrado = castrado, porte = porte, status = status,
     etapaAdocao = etapaAdocao, ativo = ativo, microchip = microchip, pesoKg = pesoKg, caracteristicas = caracteristicas,
-    descricao = descricao, fotoPrincipalId = fotoPrincipalId,
+    descricao = descricao, urlFoto = urlFoto, fotoPrincipalId = fotoPrincipalId,
 )
 
 fun Vacina.paraDto() = VacinaDto(requireNotNull(id), nome, data, lote, veterinario, dataProximaDose, dataValidade, fabricante)
