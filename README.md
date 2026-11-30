@@ -18,6 +18,7 @@ Na IDE, em Settings → Build → Gradle, deixe **Gradle JDK** em 17 ou 21 e **D
 - **IntelliJ IDEA** (a Community serve) ou outra IDE com suporte a Gradle
 - Gradle 9.6.0 (vem do wrapper; veja "Preparar o Gradle" acima)
 - Uma conta gratuita no **MongoDB Atlas**
+- Uma conta gratuita no **Cloudinary** (para hospedagem externa de fotos dos animais)
 
 ## 1. Banco de dados no MongoDB Atlas
 1. Em https://www.mongodb.com/atlas crie um cluster gratuito (M0).
@@ -33,6 +34,9 @@ Na IDE, em Settings → Build → Gradle, deixe **Gradle JDK** em 17 ou 21 e **D
 |---|---|
 | `MONGODB_URI` | a string de conexão do passo anterior |
 | `JWT_SEGREDO` | texto aleatório com **32 caracteres ou mais** (assina os tokens de login) |
+| `CLOUDINARY_CLOUD_NAME` | nome do cloud no painel do Cloudinary (ex.: `lton7k5c`) |
+| `CLOUDINARY_API_KEY` | chave pública (`API Key`) da conta Cloudinary |
+| `CLOUDINARY_API_SECRET` | chave secreta (`API Secret`) da conta Cloudinary (usada para assinar uploads) |
 
 No IntelliJ: **Run → Edit Configurations → Environment variables** (`MONGODB_URI=...;JWT_SEGREDO=...`).
 No Windows PowerShell (na mesma janela em que rodar a API): `$env:MONGODB_URI="..."` e `$env:JWT_SEGREDO="..."`. No Linux/macOS: `export MONGODB_URI=...`.
@@ -63,16 +67,17 @@ Tudo, exceto as rotas marcadas como públicas, exige o cabeçalho `Authorization
 | `DELETE /api/equipe/{id}` | própria conta, ou `MODIFICAR_EQUIPE` | remove o membro |
 | `GET /api/abrigo` | logado | informações do abrigo (inclui `animaisTotais`) |
 | `PUT /api/abrigo` | Administrador ou Gestor | edita o abrigo |
-| `POST /api/fotos` | conforme o dono | envia uma foto (multipart: `donoTipo`, `donoId`, `principal`, `arquivo`) |
-| `GET /api/fotos?donoTipo=&donoId=` | conforme o dono | lista as fotos (sem os bytes) |
-| `GET /api/fotos/{id}` · `DELETE /api/fotos/{id}` | conforme o dono | baixa / apaga a foto |
+| `GET /api/uploads/cloudinary-signature?folder=` | `EDITAR_PRONTUARIOS` | gera `signature`, `timestamp`, `apiKey`, `cloudName`, `folder` e `uploadUrl` para upload direto no Cloudinary (padrão `folder=gerenciacao/animais`) |
+| `POST /api/fotos` | conforme o dono | envia uma foto para o MongoDB (multipart: `donoTipo`, `donoId`, `principal`, `arquivo`) |
+| `GET /api/fotos?donoTipo=&donoId=` | conforme o dono | lista as fotos do MongoDB (sem os bytes) |
+| `GET /api/fotos/{id}` · `DELETE /api/fotos/{id}` | conforme o dono | baixa / apaga a foto do MongoDB |
 
 Erros vêm sempre como `{"erro": "mensagem em português", "campos": {...}}` com o status HTTP certo (400, 401, 403, 404, 409).
 
 ## Rotas dos demais módulos (todas exigem login, exceto as públicas de senha)
 | Módulo | Rotas | Permissão |
 |---|---|---|
-| Animais | `GET/POST /api/animais` (filtros `especie`, `status`, `busca`, `pagina`, `tamanho`) · `GET/PUT/DELETE /api/animais/{id}` · `PUT /api/animais/{id}/status` | ver `VER_FICHAS`; criar/editar `EDITAR_PRONTUARIOS` |
+| Animais | `GET/POST /api/animais` (filtros `especie`, `status`, `busca`, `pagina`, `tamanho`) · `GET/PUT/DELETE /api/animais/{id}` · `PUT /api/animais/{id}/status` (aceita `urlFoto` com link `https://` do Cloudinary no `POST` e no `PUT`) | ver `VER_FICHAS`; criar/editar `EDITAR_PRONTUARIOS` |
 | Vacinas e histórico | `POST /api/animais/{id}/vacinas` · `DELETE …/vacinas/{vid}` · `POST /api/animais/{id}/historico` · `DELETE …/historico/{hid}` | `EDITAR_PRONTUARIOS` (a próxima dose cria um lembrete no calendário) |
 | Despesas | `GET/POST /api/despesas` · `PUT/DELETE /api/despesas/{id}` | `GERENCIAR_DADOS` |
 | Doações | `GET/POST /api/doacoes` · `PUT/DELETE /api/doacoes/{id}` | `GERENCIAR_DADOS` |
@@ -89,8 +94,14 @@ Erros vêm sempre como `{"erro": "mensagem em português", "campos": {...}}` com
 **E-mails:** por enquanto o código vai para o **log do servidor** (`EmailSenderLog`, só desenvolvimento). Antes de publicar, troque por um provedor real implementando `EmailSender`.
 **Troca de senha:** os tokens de login emitidos antes da troca deixam de valer.
 
+## Fluxo de upload de fotos com Cloudinary
+1. O cliente autenticado chama `GET /api/uploads/cloudinary-signature?folder=gerenciacao/animais` (exige `EDITAR_PRONTUARIOS`) e recebe `uploadUrl`, `apiKey`, `timestamp`, `signature` e `folder`.
+2. O cliente envia a imagem diretamente para o Cloudinary via `POST` (`Form Data` / `multipart/form-data`) na `uploadUrl` recebida, informando `file`, `api_key`, `timestamp`, `signature` e `folder` (sem enviar `Bearer Token` ao Cloudinary).
+3. Com o `secure_url` devolvido pelo Cloudinary, o cliente cria (`POST /api/animais`) ou atualiza (`PUT /api/animais/{id}`) a ficha do animal enviando `{"urlFoto": "<secure_url>"}` para persistir no MongoDB.
+
 ## Decisões desta etapa
-- **Fotos no MongoDB** (coleção `fotos`): até 2 MB cada (JPEG, PNG ou WebP, conferidos pelos bytes), 10 por animal, 1 por usuário/abrigo. Animal: ver = `VER_FICHAS`, enviar/apagar = `EDITAR_PRONTUARIOS`; usuário: a própria foto ou `MODIFICAR_EQUIPE`; abrigo: administrador ou gestor.
+- **Upload assinado no Cloudinary (`urlFoto`)**: para fotos de animais com armazenamento externo, o backend nunca recebe o arquivo binário nem expõe o `CLOUDINARY_API_SECRET`; apenas assina os parâmetros (`folder` e `timestamp`) e salva o `secure_url` resultante no campo `urlFoto` do documento do animal.
+- **Fotos no MongoDB** (coleção `fotos`, rotas `/api/fotos`): mantidas como alternativa interna de até 2 MB cada (JPEG, PNG ou WebP, conferidos pelos bytes), 10 por animal, 1 por usuário/abrigo. Animal: ver = `VER_FICHAS`, enviar/apagar = `EDITAR_PRONTUARIOS`; usuário: a própria foto ou `MODIFICAR_EQUIPE`; abrigo: administrador ou gestor.
 - `lotacao` do banco = **capacidade máxima** do abrigo.
 - **Spring Boot 4.1 + Kotlin 2.4**: o Spring Boot 3.5 saiu de suporte em 30/06/2026.
 - **Cada conta nova cria o seu abrigo** e vira Administrador (como no Dossiê: "cada usuário registrado tem acesso à sua própria instância").
@@ -109,7 +120,7 @@ O mapeamento entre os nomes do banco e os nomes do código está nas anotações
 Logins de teste (SÓ em desenvolvimento — antes de publicar, apague-os com `limpar_dados_teste.js`), senha **Senha@1234**: `maria@patasconscientes.org` (Administradora do abrigo_001), `carlos@patasconscientes.org` (Veterinário), `fernanda@anjosdequatropatas.org` (Gestora do abrigo_002), `anapaula@amigofiel.org` (Administradora do abrigo_004). O Lucas (`lucas@segurabichos.org`) está como convidado: use o token `convite-lucas-dev` em `POST /api/auth/aceitar-convite`.
 
 ## Segurança já aplicada
-Hash BCrypt · JWT HS256 com segredo vindo de variável de ambiente · permissões conferidas no banco a cada chamada · isolamento por abrigo (sem acesso a dados de outro abrigo) · login igual para e-mail inexistente e senha errada · **limite de tentativas** (5 erros/15 min por e-mail+IP; 10 cadastros/hora por IP) · senha com letras e números · erros sem stack trace · sem CORS aberto · sem consultas montadas com texto (sem injeção NoSQL).
+Hash BCrypt · JWT HS256 com segredo vindo de variável de ambiente · permissões conferidas no banco a cada chamada · isolamento por abrigo (sem acesso a dados de outro abrigo) · assinatura SHA-1 server-side para uploads diretos no Cloudinary · login igual para e-mail inexistente e senha errada · **limite de tentativas** (5 erros/15 min por e-mail+IP; 10 cadastros/hora por IP) · senha com letras e números · erros sem stack trace · sem CORS aberto · sem consultas montadas com texto (sem injeção NoSQL).
 
 ## Ainda não feito (próximas etapas)
 Envio real de e-mails (provedor ainda não escolhido) · login com Google/Microsoft (precisa validar o token no servidor) · posts para redes sociais (RF30 a RF32) · notificações push dos lembretes · testes automáticos dos serviços · publicação (HTTPS, backup do banco).
