@@ -19,6 +19,8 @@ data class Abrigo(
     val email: String = "",
     /** Endereço em texto (campo "localizacao" no banco). */
     @Field("localizacao") val endereco: String = "",
+    val bairro: String = "",
+    val cidade: String = "",
     val latitude: Double? = null,
     val longitude: Double? = null,
     /** Altitude em metros (já existe no banco; não é usada pelo app). */

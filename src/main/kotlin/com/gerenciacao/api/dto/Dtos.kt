@@ -86,6 +86,7 @@ data class NovoMembroRequest(
     @field:Size(max = 200, message = "Endereço muito longo.") val endereco: String = "",
     @field:NotNull(message = "Escolha um cargo.") val cargo: Cargo?,
     val permissoes: Set<Permissao>? = null,
+    @field:Pattern(regexp = "^(https://.{3,500})?$", message = "A foto deve ser um link https://") val fotoUrl: String? = null,
 )
 
 /**
@@ -103,6 +104,7 @@ data class AtualizarMembroRequest(
     @field:Size(max = 200, message = "Endereço muito longo.") val endereco: String? = null,
     val cargo: Cargo? = null,
     val permissoes: Set<Permissao>? = null,
+    @field:Pattern(regexp = "^(https://.{3,500})?$", message = "A foto deve ser um link https://") val fotoUrl: String? = null,
 )
 
 // ---------------------------------------------------------------- Abrigo
@@ -115,6 +117,8 @@ data class AbrigoDto(
     val telefone: String,
     val email: String,
     val endereco: String,
+    val bairro: String,
+    val cidade: String,
     val latitude: Double?,
     val longitude: Double?,
     val redesSociais: String,
@@ -142,10 +146,13 @@ data class AtualizarAbrigoRequest(
     @field:Size(max = 20, message = "Telefone muito longo.") val telefone: String? = null,
     @field:Email(message = "E-mail inválido.") val email: String? = null,
     @field:Size(max = 200, message = "Endereço muito longo.") val endereco: String? = null,
+    @field:Size(max = 80, message = "Bairro muito longo.") val bairro: String? = null,
+    @field:Size(max = 80, message = "Cidade muito longa.") val cidade: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     @field:Size(max = 300, message = "Texto muito longo.") val redesSociais: String? = null,
     @field:Min(value = 0, message = "A capacidade não pode ser negativa.") val capacidade: Int? = null,
+    @field:Pattern(regexp = "^(https://.{3,500})?$", message = "A foto deve ser um link https://") val fotoUrl: String? = null,
 )
 
 // ---------------------------------------------------------------- Conversões entidade -> DTO
@@ -174,6 +181,8 @@ fun Abrigo.paraDto(animaisTotais: Int = 0) = AbrigoDto(
     telefone = telefone,
     email = email,
     endereco = endereco,
+    bairro = bairro,
+    cidade = cidade,
     latitude = latitude,
     longitude = longitude,
     redesSociais = redesSociais,

@@ -28,6 +28,8 @@ class AbrigoService(private val abrigos: AbrigoRepository, private val animais: 
                 telefone = req.telefone?.trim() ?: atual.telefone,
                 email = req.email?.trim()?.lowercase() ?: atual.email,
                 endereco = req.endereco?.trim() ?: atual.endereco,
+                bairro = req.bairro?.trim() ?: atual.bairro,
+                cidade = req.cidade?.trim() ?: atual.cidade,
                 latitude = req.latitude ?: atual.latitude,
                 longitude = req.longitude ?: atual.longitude,
                 redesSociais = req.redesSociais?.trim() ?: atual.redesSociais,

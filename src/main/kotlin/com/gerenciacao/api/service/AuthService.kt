@@ -53,7 +53,7 @@ class AuthService(
         val nome = partes[0]
         val sobrenome = partes.getOrElse(1) { "" }
 
-        val abrigo = abrigos.save(Abrigo(nome = "Abrigo de $nome"))
+        val abrigo = abrigos.save(Abrigo(nome = "Abrigo de $nome", bairro = "", cidade = ""))
         val usuario = try {
             usuarios.save(
                 Usuario(

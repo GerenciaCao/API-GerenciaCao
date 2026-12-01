@@ -9,9 +9,9 @@ import java.time.Instant
 // Documentos dos módulos. Os nomes dos campos no MongoDB seguem o banco real (GerenciaCaoDB, ver Diario_do_Banco_v2.md):
 // idAbrigo, idAnimal etc.; listas fixas gravadas pelo NOME do enum (MAIÚSCULAS sem acento); datas como Date.
 
-enum class Genero { FEMEA, MACHO }
-enum class Especie { CACHORRO, GATO }
-enum class Porte { PEQUENO, MEDIO, GRANDE }
+enum class Genero { FEMEA, MACHO, NAO_INFORMADO }
+enum class Especie { CACHORRO, GATO, OUTRO, NAO_INFORMADA }
+enum class Porte { PEQUENO, MEDIO, GRANDE, NAO_INFORMADO }
 enum class StatusAnimal { DISPONIVEL, EM_PROCESSO_ADOCAO, EM_TRATAMENTO, LAR_TEMPORARIO, ADOTADO }
 enum class EtapaAdocao { PESSOA_INTERESSADA, ENTREVISTA, VISITA, ACOMPANHAMENTO }
 enum class TipoDespesa { COMIDA, MEDICO, ENTRETENIMENTO, HIGIENICO }
@@ -47,6 +47,19 @@ data class Animal(
     val pesoKg: Double? = null,
     val caracteristicas: String = "",
     val descricao: String = "",
+    // Campos da ficha do app (textos livres) e arquivamento de 30 dias.
+    val idadeTexto: String = "",
+    val corPelagem: String = "",
+    val vacinacoesTexto: String = "",
+    val condicoesSaude: String = "",
+    val medicamentos: String = "",
+    val comportamento: String = "",
+    val observacoes: String = "",
+    val historicoTexto: String = "",
+    val arquivadoEm: Instant? = null,
+    val fotoOriginalUrl: String? = null,
+    /** false = o app não informou se o animal é castrado. */
+    val castradoInformado: Boolean = true,
 )
 
 /** Vacina aplicada a um animal (coleção "vacinas"). "dataProximaDose" alimenta o calendário. */

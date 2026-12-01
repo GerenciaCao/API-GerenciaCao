@@ -17,13 +17,15 @@ import com.gerenciacao.api.repository.UsuarioRepository
 import com.gerenciacao.api.security.Tokens
 import com.gerenciacao.api.security.UsuarioAutenticado
 import org.springframework.dao.DuplicateKeyException
+import com.gerenciacao.api.upload.CloudinaryProperties
+import com.gerenciacao.api.upload.exigirImagemDoAbrigo
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 /** Gestão da equipe do abrigo: listar, convidar, editar e remover membros (RF05, RF06 e RF07). */
 @Service
-class EquipeService(private val usuarios: UsuarioRepository) {
+class EquipeService(private val usuarios: UsuarioRepository, private val cloud: CloudinaryProperties) {
 
     /** Lista os membros do abrigo do usuário logado, em ordem alfabética. Qualquer membro pode ver. */
     fun listar(eu: UsuarioAutenticado): List<UsuarioDto> =
@@ -62,6 +64,7 @@ class EquipeService(private val usuarios: UsuarioRepository) {
                     email = email,
                     telefone = req.telefone.trim(),
                     endereco = req.endereco.trim(),
+                    fotoUrl = fotoValidada(eu, req.fotoUrl),
                     senhaHash = null,
                     cargo = cargo,
                     permissoes = permissoes,
@@ -122,6 +125,7 @@ class EquipeService(private val usuarios: UsuarioRepository) {
                     email = novoEmail,
                     telefone = req.telefone?.trim() ?: alvo.telefone,
                     endereco = req.endereco?.trim() ?: alvo.endereco,
+                    fotoUrl = fotoValidada(eu, req.fotoUrl) ?: alvo.fotoUrl,
                     cargo = novoCargo,
                     permissoes = novasPermissoes,
                 ),
@@ -147,6 +151,10 @@ class EquipeService(private val usuarios: UsuarioRepository) {
         }
         usuarios.delete(alvo)
     }
+
+    /** Só aceita foto enviada pelo app ao Cloudinary, na pasta do próprio abrigo. */
+    private fun fotoValidada(eu: UsuarioAutenticado, url: String?): String? =
+        url?.trim()?.takeIf { it.isNotEmpty() }?.also { cloud.exigirImagemDoAbrigo(eu.abrigoId, it, "membros") }
 
     /** Carrega um membro garantindo que ele é do mesmo abrigo de quem pediu (senão, 404). */
     private fun carregar(eu: UsuarioAutenticado, id: String): Usuario =

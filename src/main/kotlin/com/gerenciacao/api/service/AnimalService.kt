@@ -76,7 +76,8 @@ class AnimalService(
             Animal(
                 abrigoId = eu.abrigoId, nome = req.nome.trim(), genero = requireNotNull(req.genero), especie = requireNotNull(req.especie),
                 raca = req.raca.trim().ifEmpty { "SRD" }, nascimento = req.nascimento, castrado = req.castrado, porte = req.porte,
-                status = req.status, microchip = req.microchip?.trim()?.ifEmpty { null }, pesoKg = req.pesoKg,
+                status = req.status, urlFoto = req.urlFoto?.trim()?.ifEmpty { null },
+                microchip = req.microchip?.trim()?.ifEmpty { null }, pesoKg = req.pesoKg,
                 caracteristicas = req.caracteristicas.trim(), descricao = req.descricao.trim(),
             ),
         )
@@ -92,6 +93,7 @@ class AnimalService(
                 nome = req.nome?.trim() ?: a.nome, genero = req.genero ?: a.genero, especie = req.especie ?: a.especie,
                 raca = req.raca?.trim()?.ifEmpty { "SRD" } ?: a.raca, nascimento = req.nascimento ?: a.nascimento,
                 castrado = req.castrado ?: a.castrado, porte = req.porte ?: a.porte,
+                urlFoto = req.urlFoto?.trim()?.ifEmpty { null } ?: a.urlFoto,
                 microchip = req.microchip?.trim()?.ifEmpty { null } ?: a.microchip, pesoKg = req.pesoKg ?: a.pesoKg,
                 caracteristicas = req.caracteristicas?.trim() ?: a.caracteristicas, descricao = req.descricao?.trim() ?: a.descricao,
             ),
